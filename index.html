@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101116"><meta name="description" content="Tu catálogo y seguimiento definitivo del maratón Marvel.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<title>Marvel Tracker</title>
+<style>
+:root{--bg:#101116;--panel:#191b23;--panel2:#20232d;--line:#303440;--text:#f4f4f6;--muted:#a5a8b3;--orange:#f05a28;--orange2:#ff7849;--green:#57c58a;--blue:#70a9ff;--red:#ff7777;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -20%,#382018 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}.app{max-width:1180px;margin:auto;padding:20px 18px 70px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:6px 0 24px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#ff7849,#bd2d12);display:grid;place-items:center;font-weight:1000;font-size:23px;box-shadow:0 7px 25px #f05a2833}.brand h1{font-size:20px;letter-spacing:.07em;margin:0}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.13em}
+.header-actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 13px;border-radius:12px;font-weight:650}.btn.primary{background:var(--orange);border-color:var(--orange);color:white}.btn:hover{filter:brightness(1.12)}.btn.small{padding:7px 10px;font-size:13px}
+nav{display:flex;gap:7px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow:auto}.tab{background:none;color:var(--muted);border:0;padding:12px 15px;border-bottom:2px solid transparent;white-space:nowrap;font-weight:700}.tab.active{color:white;border-color:var(--orange)}
+.hero{background:linear-gradient(115deg,#2c1b19,#1c202b 65%);border:1px solid #553027;border-radius:22px;padding:22px;margin-bottom:16px;position:relative;overflow:hidden}.hero:after{content:"MARVEL";position:absolute;right:-5px;bottom:-24px;font-weight:1000;font-size:clamp(50px,12vw,110px);color:#ffffff08;letter-spacing:-.08em;pointer-events:none}.eyebrow{color:var(--orange2);font-size:11px;letter-spacing:.18em;font-weight:800}.hero h2{font-size:clamp(23px,4vw,34px);line-height:1.12;margin:7px 0}.hero p{color:#c6c7ce;margin:0;max-width:630px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}.stat b{font-size:25px;display:block}.stat span{font-size:12px;color:var(--muted)}
+.progress-wrap{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:18px}.progress-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}.progress{height:9px;border-radius:9px;background:#30333d;overflow:hidden}.progress>i{height:100%;display:block;background:linear-gradient(90deg,var(--orange),#ff9b50);width:0;transition:width .25s}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:20px 0 12px}.section-title h2{font-size:18px;margin:0}.muted{color:var(--muted)}.filters{display:grid;grid-template-columns:minmax(180px,1.5fr) repeat(3,minmax(130px,1fr));gap:9px;margin:12px 0}.field{width:100%;background:#171922;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:11px 12px;min-width:0}.field:focus{outline:2px solid #f05a2866;border-color:var(--orange)}
+.list{display:grid;gap:9px}.item{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}.item h3{margin:0 0 4px;font-size:16px}.meta{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}.chip{font-size:11px;border:1px solid var(--line);color:#c4c6cf;padding:3px 8px;border-radius:20px}.chip.orange{border-color:#74402f;color:#ff9b79}.item p{color:var(--muted);font-size:12px;margin:4px 0 0}.item-actions{display:flex;align-items:center;gap:7px}.status{border:1px solid var(--line);background:#222630;color:var(--text);border-radius:10px;padding:8px 9px;max-width:140px}.status.watched{border-color:#286849;color:#75dba6}.status.progressing{border-color:#375d91;color:#91baff}
+.empty{padding:35px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;margin:12px 0}.panel h3{margin:0 0 8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hidden{display:none!important}
+.smalltext{font-size:12px;color:var(--muted)}
+.series-progress{color:#ffb08f!important;font-size:12px}
+.episode-summary{background:#20232d;border:1px solid var(--line);border-radius:14px;padding:13px;margin:8px 0 12px;display:grid;grid-template-columns:1fr auto;gap:8px}
+.episode-summary .progress{grid-column:1/-1}
+.episode-tools{display:grid;grid-template-columns:1fr 180px;gap:8px;margin:12px 0}
+.season{border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+.season-head{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#222630;padding:11px 12px}
+.season-head>div:first-child{display:grid;gap:2px}.season-actions{display:flex;gap:6px;flex-wrap:wrap}
+.episode-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-top:1px solid var(--line)}
+.episode-label{display:grid;gap:2px;min-width:0}.episode-label b{font-size:12px;color:#ff9b79}.episode-label span{overflow-wrap:anywhere}.episode-label small{font-size:10px;color:var(--muted)}
+#seriesDialog{width:min(760px,calc(100% - 20px));max-height:88vh;overflow:auto}
+#seriesDialogBody{max-height:68vh;overflow:auto}
+
+dialog{background:#1b1e27;color:var(--text);border:1px solid var(--line);border-radius:18px;width:min(560px,calc(100% - 24px));padding:20px;box-shadow:0 25px 100px #000b}dialog::backdrop{background:#000b}dialog h2{margin:0 0 12px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.formgrid label{display:grid;gap:5px;color:var(--muted);font-size:12px}.formgrid .wide{grid-column:1/-1}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+footer{margin-top:28px;color:var(--muted);font-size:11px;text-align:center}
+@media(max-width:720px){.app{padding:14px 12px 50px}.stats{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.item{grid-template-columns:1fr}.item-actions{justify-content:space-between}.status{max-width:none;flex:1}.header-actions .btn{padding:8px 10px}.two{grid-template-columns:1fr}}
+@media(max-width:390px){.brand h1{font-size:17px}.formgrid{grid-template-columns:1fr}.formgrid .wide{grid-column:auto}}
+</style></head>
+<body><div class="app">
+<header><div class="brand"><div class="logo">M</div><div><h1>MARVEL TRACKER</h1><small>EL MARATÓN DEFINITIVO</small></div></div><div class="header-actions"><button class="btn small" id="exportBtn">Exportar copia</button><button class="btn small" id="importBtn">Importar</button><input id="importFile" type="file" accept="application/json" hidden></div></header>
+<nav><button class="tab active" data-tab="home">Resumen</button><button class="tab" data-tab="catalog">Catálogo</button><button class="tab" data-tab="sources">Criterios y fuentes</button></nav>
+<main id="homeView">
+<section class="hero"><div class="eyebrow">TU VIAJE POR EL MULTIVERSO</div><h2>Una historia. Todas las realidades.</h2><p>Un seguimiento ordenado por estreno, con películas, series, animación y rarezas audiovisuales de Marvel.</p></section>
+<div class="stats"><div class="stat"><b id="total">0</b><span>Unidades de seguimiento</span></div><div class="stat"><b id="watched">0</b><span>Vistas</span></div><div class="stat"><b id="progressCount">0</b><span>En curso</span></div><div class="stat"><b id="remaining">0</b><span>Pendientes</span></div></div>
+<div class="progress-wrap"><div class="progress-head"><strong>Progreso total</strong><strong id="percent">0%</strong></div><div class="progress"><i id="bar"></i></div><p class="smalltext" id="progressText">Todavía no has empezado. ¡El primer título te espera!</p></div>
+<div class="section-title"><h2>Continúa tu recorrido</h2><button class="btn small primary" id="goCatalog">Abrir catálogo</button></div><div id="nextItems" class="list"></div>
+<div class="panel"><h3>Cómo funciona</h3><p class="smalltext">Las películas y especiales tienen un estado propio. En las series, cada episodio tiene su selector Pendiente / En curso / Vista; el progreso de temporadas y series se calcula automáticamente. Los episodios se descargan al abrir cada serie y quedan guardados en este dispositivo.</p></div>
+</main>
+<main id="catalogView" class="hidden">
+<div class="section-title"><div><h2>Catálogo maestro</h2><div class="smalltext" id="catalogCount"></div></div><button class="btn small" id="resetBtn">Restaurar catálogo base</button></div>
+<div class="filters"><input class="field" id="search" placeholder="Buscar título, universo o nota…"><select class="field" id="formatFilter"><option value="">Todos los formatos</option></select><select class="field" id="statusFilter"><option value="">Todos los estados</option><option value="pending">Pendiente</option><option value="progress">En curso</option><option value="watched">Vista</option><option value="unavailable">No localizable</option></select><select class="field" id="scopeFilter"><option value="">Todas las categorías</option><option>Principal</option><option>Archivo</option><option>Editorial adquirida</option><option>No oficial</option></select></div>
+<div class="section-title"><span class="smalltext" id="resultCount"></span><select class="field" id="sort" style="width:auto"><option value="release">Orden de estreno</option><option value="title">Título A-Z</option><option value="year">Año</option></select></div>
+<div id="catalogList" class="list"></div>
+</main>
+<main id="sourcesView" class="hidden">
+<div class="panel"><h2>Criterios del catálogo</h2><p>El recorrido principal reúne adaptaciones oficiales de publicaciones/personajes de Marvel Comics. El archivo recoge cortos, motion comics, pilotos, rarezas y versiones complementarias. Los personajes procedentes de sellos adquiridos (por ejemplo, Malibu o Icon) se identifican por separado, porque no equivalen a personajes originados en Marvel Comics.</p><p>Se agrupan temporadas de una misma serie en una ficha. Al abrirla, la aplicación consulta TVmaze para obtener la lista de episodios y permite marcar cada uno por separado. Los datos descargados se guardan localmente para poder consultarlos después sin conexión. Si TVmaze no encuentra una coincidencia fiable, la app lo indica en vez de inventar episodios.</p><p><b>Importante:</b> el inventario es una base amplia de trabajo, no una certificación de exhaustividad absoluta. Los catálogos históricos no usan siempre los mismos criterios: algunas listas separan episodios, cortos, versiones reeditadas, pilotos y producciones no oficiales, y otras los agrupan. Las exclusiones deliberadas (anuncios, atracciones de parques, videojuegos, material interactivo y fan films menores) no forman parte del recuento principal.</p></div>
+<div class="panel"><h3>Fuentes de contraste</h3><div id="sourceList"></div></div>
+<div class="panel"><h3>Estados</h3><p class="smalltext"><b>Pendiente:</b> aún no la has empezado. <b>En curso:</b> la estás viendo. <b>Vista:</b> la has terminado. <b>No localizable:</b> no has encontrado una forma legal/práctica de verla por ahora. Este estado no cuenta como vista.</p></div>
+</main>
+<footer>MARVEL TRACKER · Versión 3.0 · Guardado local en este dispositivo</footer>
+</div>
+<dialog id="editDialog"><form method="dialog" id="editForm"><h2 id="dialogTitle">Detalles de la obra</h2><div id="dialogBody"></div><div class="dialog-actions"><button class="btn" value="cancel">Cerrar</button><button class="btn primary" id="saveEdit" value="save">Guardar notas</button></div></form></dialog>
+<dialog id="seriesDialog"><form method="dialog"><h2 id="seriesDialogTitle">Episodios de la serie</h2><div id="seriesDialogBody"></div><div class="dialog-actions"><button class="btn" value="close">Cerrar</button></div></form></dialog>
+<script src="app.js"></script></body></html>
