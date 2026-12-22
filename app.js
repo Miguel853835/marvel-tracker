@@ -17,8 +17,11 @@ function progressUnits(){
  const episodes=allEpisodes();
  const counts={watched:0,progress:0,pending:0,unavailable:0};
  films.forEach(x=>counts[x.status||"pending"]=(counts[x.status||"pending"]||0)+1);
+ // Una serie sin episodios descargados cuenta como una unidad pendiente provisional.
+ const series=items.filter(isSeries), unloaded=series.filter(x=>!episodeCache[x.id]);
+ counts.pending+=unloaded.length;
  episodes.forEach(e=>counts[getEpisodeStatus(e.key)]++);
- return {total:films.length+episodes.length,...counts,seriesLoaded:Object.keys(episodeCache).length,seriesTotal:items.filter(isSeries).length};
+ return {total:films.length+unloaded.length+episodes.length,...counts,seriesLoaded:series.length-unloaded.length,seriesTotal:series.length};
 }
 async function init(){
  try{
@@ -92,8 +95,26 @@ $("#goCatalog").onclick=()=>showTab("catalog");
 ["search","formatFilter","statusFilter","scopeFilter","sort"].forEach(id=>$("#"+id).addEventListener(id==="search"?"input":"change",renderCatalog));
 $("#exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify({version:3,exportedAt:new Date().toISOString(),items,episodeStatuses,episodeCache},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="marvel-tracker-copia.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $("#importBtn").onclick=()=>$("#importFile").click();
-$("#importFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const d=JSON.parse(await file.text());if(!Array.isArray(d.items))throw Error("Formato incorrecto");const map=new Map(d.items.filter(x=>x.id).map(x=>[x.id,x]));items=items.map(x=>({...x,...(map.get(x.id)||{})}));d.items.filter(x=>x.id&&!items.some(y=>y.id===x.id)).forEach(x=>items.push(x));episodeStatuses={...episodeStatuses,...(d.episodeStatuses||{})};episodeCache={...episodeCache,...(d.episodeCache||{})};saveEpisodeCache();save();renderCatalog();alert("Copia importada correctamente.")}catch(err){alert("No se pudo importar: "+err.message)}e.target.value=""};
+$("#importFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const d=JSON.parse(await file.text());if(!Array.isArray(d.items))throw Error("Formato incorrecto");const map=new Map(d.items.filter(x=>x.id).map(x=>[x.id,x]));const known=new Set(items.map(x=>x.id));items=items.map(x=>({...x,...(map.get(x.id)||{})}));d.items.filter(x=>x.id&&!known.has(x.id)).forEach(x=>items.push(x));episodeStatuses={...episodeStatuses,...(d.episodeStatuses||{})};episodeCache={...episodeCache,...(d.episodeCache||{})};saveEpisodeCache();save();renderCatalog();alert("Copia importada correctamente.")}catch(err){alert("No se pudo importar: "+err.message)}e.target.value=""};
 $("#resetBtn").onclick=()=>{if(!confirm("¿Restaurar el catálogo base? Se conservarán tus estados y notas, incluidos los episodios."))return;const map=new Map(items.map(x=>[x.id,x]));items=baseCatalog.map(x=>({...x,...(map.get(x.id)||{})}));save();renderCatalog()};
+
+// Carga masiva opcional: intenta resolver todas las series pendientes y muestra las que requieren revisión manual.
+$("#loadAllSeriesBtn").addEventListener("click",async()=>{
+ const pending=items.filter(isSeries).filter(x=>!episodeCache[x.id]);
+ if(!pending.length){alert("Todas las series disponibles ya tienen episodios cargados en este dispositivo.");return}
+ if(!confirm(`Se intentarán cargar ${pending.length} series desde TVmaze. Puede tardar varios minutos y algunas pueden no estar disponibles. ¿Continuar?`))return;
+ const btn=$("#loadAllSeriesBtn"),failed=[];btn.disabled=true;
+ for(let i=0;i<pending.length;i++){
+  const x=pending[i];btn.textContent=`Cargando ${i+1}/${pending.length}: ${x.title}`;
+  try{await fetchEpisodes(x)}catch(err){failed.push(`${x.title}: ${err.message}`)}
+  renderStats();renderCatalog();
+  await new Promise(resolve=>setTimeout(resolve,350));
+ }
+ btn.disabled=false;btn.textContent="Cargar episodios de todas las series";
+ renderAll();
+ const report=failed.length?`No se pudieron asociar ${failed.length} series:\n\n${failed.join("\n")}`:"Se han cargado los episodios de todas las series encontradas.";
+ alert(report);
+});
 async function openSeries(id){
  const x=items.find(a=>a.id===id);if(!x)return;
  $("#seriesDialog").dataset.seriesId=id;$("#seriesDialogTitle").textContent=x.title;
@@ -108,8 +129,12 @@ async function fetchEpisodes(x){
  const r=await fetch(url);if(!r.ok)throw Error("Servicio de episodios no disponible");
  const matches=await r.json(),wanted=normalizeTitle(x.title);
  let match=matches.find(m=>normalizeTitle(m.show?.name)===wanted);
- if(!match)match=matches.find(m=>normalizeTitle(m.show?.name).includes(wanted)||wanted.includes(normalizeTitle(m.show?.name)));
- if(!match)throw Error("No se encontró una coincidencia fiable para esta serie");
+ if(!match){
+  const aliases={"agents of shield":"agents of s.h.i.e.l.d.","the incredible hulk":"the incredible hulk","x-men 97":"x-men '97","your friendly neighborhood spider-man":"your friendly neighborhood spider-man"};
+  const alias=aliases[wanted];
+  if(alias)match=matches.find(m=>normalizeTitle(m.show?.name)===normalizeTitle(alias));
+ }
+ if(!match)throw Error("No se encontró una coincidencia exacta. Para evitar cargar episodios de otra serie, esta obra necesita una asociación revisada.");
  const show=match.show;
  const er=await fetch(`https://api.tvmaze.com/shows/${show.id}/episodes`);if(!er.ok)throw Error("No se pudo descargar la lista de episodios");
  const raw=await er.json();if(!raw.length)throw Error("La fuente no devolvió episodios");
@@ -123,12 +148,12 @@ function renderSeriesDialog(id){
  const seasons=[...new Set(eps.map(e=>e.season))].sort((a,b)=>a-b);
  $("#seriesDialogTitle").textContent=x.title;
  $("#seriesDialogBody").innerHTML=`<div class="episode-summary"><strong>${p.watched} / ${p.total} episodios vistos</strong><span>${p.percent}%</span><div class="progress"><i style="width:${p.percent}%"></i></div></div><div class="episode-tools"><input class="field" id="episodeSearch" placeholder="Buscar episodio…"><select class="field" id="episodeFilter"><option value="">Todos los estados</option><option value="pending">Pendiente</option><option value="progress">En curso</option><option value="watched">Vista</option></select></div><p class="smalltext">Datos de episodios: TVmaze · descargados y guardados en este dispositivo.</p><div id="seasonList">${seasons.map(season=>seasonHTML(id,season,eps.filter(e=>e.season===season))).join("")}</div>`;
- const apply=()=>{const q=$("#episodeSearch").value.toLowerCase(),f=$("#episodeFilter").value;$("#seasonList").innerHTML=seasons.map(season=>{const arr=eps.filter(e=>e.season===season&&(!q||`${e.code} ${e.name}`.toLowerCase().includes(q))&&(!f||getEpisodeStatus(e.key)===f));return arr.length?seasonHTML(id,season,arr):""}).join("")||'<div class="empty">No hay episodios con ese filtro.</div>';bindEpisodeDialog(id)};
+ const apply=()=>{const q=$("#episodeSearch").value.toLowerCase(),f=$("#episodeFilter").value;$("#seasonList").innerHTML=seasons.map(season=>{const arr=eps.filter(e=>e.season===season&&(!q||`${e.code} ${e.name}`.toLowerCase().includes(q))&&(!f||getEpisodeStatus(e.key)===f));return arr.length?seasonHTML(id,season,arr,eps.filter(e=>e.season===season)):""}).join("")||'<div class="empty">No hay episodios con ese filtro.</div>';bindEpisodeDialog(id)};
  $("#episodeSearch").addEventListener("input",apply);$("#episodeFilter").addEventListener("change",apply);bindEpisodeDialog(id);
 }
-function seasonHTML(id,season,eps){
- const watched=eps.filter(e=>getEpisodeStatus(e.key)==="watched").length;
- return `<section class="season"><div class="season-head"><div><strong>Temporada ${season}</strong><span class="smalltext">${watched}/${eps.length} vistos</span></div><div class="season-actions"><button type="button" class="btn small" data-season-action="${season}" data-season-state="watched">Marcar vista</button><button type="button" class="btn small" data-season-action="${season}" data-season-state="pending">Reiniciar</button></div></div>${eps.map(e=>`<div class="episode-row"><div class="episode-label"><b>${esc(e.code)}</b><span>${esc(e.name)}</span>${e.airdate?`<small>${esc(e.airdate)}</small>`:""}</div><select class="status ${getEpisodeStatus(e.key)}" data-episode-status="${esc(e.key)}" aria-label="Estado de ${esc(e.code)}">${episodeOptions(getEpisodeStatus(e.key))}</select></div>`).join("")}</section>`;
+function seasonHTML(id,season,eps,fullSeason=eps){
+ const watched=fullSeason.filter(e=>getEpisodeStatus(e.key)==="watched").length;
+ return `<section class="season"><div class="season-head"><div><strong>Temporada ${season}</strong><span class="smalltext">${watched}/${fullSeason.length} vistos</span></div><div class="season-actions"><button type="button" class="btn small" data-season-action="${season}" data-season-state="watched">Marcar vista</button><button type="button" class="btn small" data-season-action="${season}" data-season-state="pending">Reiniciar</button></div></div>${eps.map(e=>`<div class="episode-row"><div class="episode-label"><b>${esc(e.code)}</b><span>${esc(e.name)}</span>${e.airdate?`<small>${esc(e.airdate)}</small>`:""}</div><select class="status ${getEpisodeStatus(e.key)}" data-episode-status="${esc(e.key)}" aria-label="Estado de ${esc(e.code)}">${episodeOptions(getEpisodeStatus(e.key))}</select></div>`).join("")}</section>`;
 }
 function bindEpisodeDialog(id){
  $("#seriesDialogBody").querySelectorAll("[data-episode-status]").forEach(el=>el.addEventListener("change",()=>{episodeStatuses[el.dataset.episodeStatus]=el.value;save();renderSeriesDialog(id);renderCatalog()}));
